@@ -11,6 +11,8 @@ pub enum AppError {
     Database(sqlx::Error),
     NotFound,
     Conflict,
+    /// Failed to render an HTML template (server-side rendering).
+    Render,
 }
 
 #[derive(Serialize)]
@@ -56,6 +58,24 @@ impl IntoResponse for AppError {
                 Json(ErrorResponse { error: "conflict" }),
             )
                 .into_response(),
+
+            Self::Render => {
+                error!("Template rendering failed");
+
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(ErrorResponse {
+                        error: "internal_server_error",
+                    }),
+                )
+                    .into_response()
+            }
         }
+    }
+}
+
+impl From<askama::Error> for AppError {
+    fn from(_error: askama::Error) -> Self {
+        Self::Render
     }
 }

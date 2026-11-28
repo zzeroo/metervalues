@@ -1,0 +1,10 @@
+<div class="meter-instance-grid" id="instances-grid">
+    {% for instance in v.instances %}
+    <div class="meter-instance-card">
+        <h3>{{ instance.meter_number }}</h3>
+        <p>Installed: {{ instance.installed_at }}</p>
+        <p>Initial reading: {{ instance.initial_reading }} on {{ instance.initial_reading_date }}</p>
+        <p>{{ instance.status_label }}</p>
+    </div>
+    {% endfor %}
+</div>
