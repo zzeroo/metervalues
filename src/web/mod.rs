@@ -11,6 +11,8 @@
 pub mod imports;
 pub mod pages;
 pub mod ui;
+pub mod usage;
+pub mod usage_view;
 pub mod views;
 
 use axum::{
@@ -32,6 +34,8 @@ pub fn router() -> Router<AppState> {
             post(imports::import_meter_instances),
         )
         .route("/ui/import/readings", post(imports::import_readings))
+        // Phase 5: server-rendered usage fragment
+        .route("/ui/meters/{meter_id}/usage", get(usage::usage_route))
         // Phase 3: htmx mutations -> /ui fragments
         .route("/ui/meters", post(ui::create_meter))
         .route("/ui/meters/{id}", delete(ui::delete_meter))

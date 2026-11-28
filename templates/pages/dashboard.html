@@ -30,5 +30,13 @@
     <div id="meters">
         {% include "partials/meters_list.html" %}
     </div>
+
+    {% if !v.usages.is_empty() %}
+    <div class="meter-readings-section">
+        {% for usage in v.usages %}
+        {{ usage|safe }}
+        {% endfor %}
+    </div>
+    {% endif %}
 </section>
 {% endblock %}

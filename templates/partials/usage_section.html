@@ -1,0 +1,32 @@
+<section class="usage-section" id="usage-{{ v.meter_id }}">
+    <h2>{{ v.meter_name }} usage</h2>
+
+    {% if !v.has_usage %}
+    <p>Not enough readings for a usage chart.</p>
+    {% else %}
+    <div class="usage-summary">
+        {% if let Some(latest) = v.latest_value %}
+        <div class="usage-card">
+            <span>Last usage</span>
+            <strong>{{ latest }} {{ v.unit }}</strong>
+        </div>
+        {% endif %}
+        <div class="usage-card">
+            <span>Last 12 months</span>
+            <strong>{{ v.last_12_months }} {{ v.unit }}</strong>
+        </div>
+    </div>
+
+    {% if let Some(chart) = v.chart %}
+    <svg viewBox="0 0 {{ chart.width }} {{ chart.height }}" class="usage-chart" xmlns="http://www.w3.org/2000/svg">
+        <line x1="{{ chart.pad_left }}" y1="{{ chart.axis_y }}" x2="{{ chart.pad_left + chart.inner_w }}" y2="{{ chart.axis_y }}" class="chart-axis"></line>
+        <path class="usage-line" d="{{ chart.path_d }}"></path>
+        {% for point in chart.points %}
+        <circle cx="{{ point.x }}" cy="{{ point.y }}" r="4" class="usage-point">
+            <title>{{ point.month }}: {{ point.value }} {{ v.unit }}</title>
+        </circle>
+        {% endfor %}
+    </svg>
+    {% endif %}
+    {% endif %}
+</section>
