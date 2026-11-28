@@ -26,8 +26,8 @@ use crate::{
     web::views::{self, MeterCard, MetersListView, ReadingFormView, ReadingsView, sort_instances},
 };
 
-const HX_REQUEST: &str = "HX-Request";
-const HX_TRIGGER: &str = "HX-Trigger";
+pub(crate) const HX_REQUEST: &str = "HX-Request";
+pub(crate) const HX_TRIGGER: &str = "HX-Trigger";
 const HX_REDIRECT: &str = "HX-Redirect";
 
 fn today() -> String {
@@ -37,7 +37,7 @@ fn today() -> String {
         .to_string()
 }
 
-fn is_hx(headers: &HeaderMap) -> bool {
+pub(crate) fn is_hx(headers: &HeaderMap) -> bool {
     headers.contains_key(HX_REQUEST)
 }
 
@@ -55,11 +55,11 @@ fn render<T: Template>(tpl: T) -> Result<String, Box<Response>> {
 
 /// 2xx + rendered body + `HX-Trigger` toast. `trigger_json` e.g.
 /// `{"showToast":{"message":"...","kind":"ok"}}`.
-fn ok_html(body: String, trigger_json: &str) -> Response {
+pub(crate) fn ok_html(body: String, trigger_json: &str) -> Response {
     (StatusCode::OK, [(HX_TRIGGER, trigger_json)], Html(body)).into_response()
 }
 
-fn toast(message: &str, kind: &str) -> String {
+pub(crate) fn toast(message: &str, kind: &str) -> String {
     serde_json::json!({ "showToast": { "message": message, "kind": kind } }).to_string()
 }
 
@@ -99,7 +99,7 @@ struct ReadingsTemplate {
 // fragment rendering helpers
 // ---------------------------------------------------------------------------
 
-async fn render_meters_list(db: &sqlx::PgPool) -> Result<String, Box<Response>> {
+pub(crate) async fn render_meters_list(db: &sqlx::PgPool) -> Result<String, Box<Response>> {
     let meters = db::list_meters(db).await.map_err(db_err)?;
     render(MetersListTemplate {
         v: MetersListView {
@@ -108,7 +108,7 @@ async fn render_meters_list(db: &sqlx::PgPool) -> Result<String, Box<Response>> 
     })
 }
 
-async fn render_instances_section(
+pub(crate) async fn render_instances_section(
     db: &sqlx::PgPool,
     meter_id: i64,
 ) -> Result<String, Box<Response>> {
@@ -134,7 +134,10 @@ async fn render_instances_section(
     })
 }
 
-async fn render_readings(db: &sqlx::PgPool, meter_id: i64) -> Result<String, Box<Response>> {
+pub(crate) async fn render_readings(
+    db: &sqlx::PgPool,
+    meter_id: i64,
+) -> Result<String, Box<Response>> {
     let meter = db::get_meter(db, meter_id)
         .await
         .map_err(db_err)?

@@ -17,6 +17,16 @@
         </form>
     </details>
 
+    <details class="csv-section">
+        <summary>CSV import</summary>
+        <a download href="/meters-template.csv">Download CSV template</a>
+        <form hx-post="/ui/import/meters" hx-encoding="multipart/form-data"
+              hx-target="#meters-list" hx-swap="outerHTML">
+            <input type="file" name="file" accept=".csv,text/csv" required>
+            <button type="submit">Import meters</button>
+        </form>
+    </details>
+
     <div id="meters">
         {% include "partials/meters_list.html" %}
     </div>

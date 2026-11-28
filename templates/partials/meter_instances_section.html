@@ -6,6 +6,17 @@
         {% include "partials/instance_form.html" %}
     </details>
 
+    <details class="csv-section">
+        <summary>Import meter instances from CSV</summary>
+        <a download href="/meter-instances-template.csv">Download CSV template</a>
+        <form hx-post="/ui/import/meter-instances" hx-encoding="multipart/form-data"
+              hx-target="#meter-instances-section" hx-swap="outerHTML">
+            <input type="hidden" name="meter_id" value="{{ v.meter.id }}">
+            <input type="file" name="file" accept=".csv,text/csv" required>
+            <button type="submit">Import meter instances</button>
+        </form>
+    </details>
+
     {% if v.instances.is_empty() %}
     <p>No meter instances found.</p>
     {% else %}
