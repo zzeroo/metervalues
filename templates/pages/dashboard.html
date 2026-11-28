@@ -31,10 +31,18 @@
         {% include "partials/meters_list.html" %}
     </div>
 
-    {% if !v.usages.is_empty() %}
+    {% if !v.meters.is_empty() %}
     <div class="meter-readings-section">
-        {% for usage in v.usages %}
-        {{ usage|safe }}
+        {% for meter in v.meters %}
+        <section class="usage-section" id="usage-{{ meter.id }}">
+            <h2>{{ meter.name }} usage</h2>
+            <div class="usage-charts">
+                <canvas id="meterMonthlyChart-{{ meter.id }}"
+                        data-meter-id="{{ meter.id }}"
+                        data-meter-unit="{{ meter.unit }}"></canvas>
+                <canvas id="meterAnnualChart-{{ meter.id }}"></canvas>
+            </div>
+        </section>
         {% endfor %}
     </div>
     {% endif %}

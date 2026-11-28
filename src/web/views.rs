@@ -27,8 +27,6 @@ impl MeterCard {
 pub struct DashboardView {
     pub meters: Vec<MeterCard>,
     pub today: String,
-    /// pre-rendered `usage_section.html` strings, one per meter (Phase 5)
-    pub usages: Vec<String>,
 }
 
 #[derive(Debug, Clone)]
