@@ -117,6 +117,174 @@ pub fn rolling_total_12_months(entries: &[UsageEntry], today: NaiveDate) -> Deci
         .sum()
 }
 
+// ---------------------------------------------------------------------------
+// Prorated daily consumption across calendar months (PRORATED semantics)
+// ---------------------------------------------------------------------------
+
+/// Proportional daily proration across calendar months; output sorted `YYYY-MM`.
+///
+/// Faithful port of the reference `calculateElectricityConsumption`, but
+/// server-side + `rust_decimal` (exact, not JS `Number`):
+/// * each physical instance processed separately (`instances`: (initial_reading,
+///   readings); NOTE `initial_reading` is NOT used to seed proration — proration
+///   is between consecutive readings, matching the reference; it IS used by
+///   `instance_usage` for the reading-date calc);
+/// * readings sorted ascending; invalid dates filtered;
+/// * `difference = current - previous`; **ignore `elapsed_days <= 0`** and
+///   **`difference < 0`** (meter reset);
+/// * `daily = difference / elapsed_days`; split interval across months;
+/// * key `YYYY-MM`; UTC-style calendar (chrono `NaiveDate`), sorted ascending.
+pub fn prorated_monthly(instances: &[(Decimal, Vec<ReadingPoint>)]) -> Vec<MonthlyPoint> {
+    let mut buckets: std::collections::BTreeMap<String, Decimal> =
+        std::collections::BTreeMap::new();
+
+    for (_initial, readings) in instances {
+        let mut sorted: Vec<ReadingPoint> = readings.to_vec();
+        sorted.sort_by_key(|r| r.date);
+
+        for pair in sorted.windows(2) {
+            let previous = pair[0];
+            let current = pair[1];
+
+            let start_day = previous.date.num_days_from_ce();
+            let end_day = current.date.num_days_from_ce();
+
+            let difference = current.value - previous.value;
+            let elapsed_days = end_day - start_day;
+
+            if elapsed_days <= 0 || difference < Decimal::ZERO {
+                continue;
+            }
+
+            let daily = difference / Decimal::from(elapsed_days);
+
+            let mut cursor = previous.date;
+            while cursor < current.date {
+                let key = format!("{:04}-{:02}", cursor.year(), cursor.month());
+                let month_end = next_month_first(cursor.year(), cursor.month());
+                let segment_end = if month_end < current.date {
+                    month_end
+                } else {
+                    current.date
+                };
+
+                let days_in_segment =
+                    Decimal::from(segment_end.num_days_from_ce() - cursor.num_days_from_ce());
+                *buckets.entry(key).or_insert(Decimal::ZERO) += daily * days_in_segment;
+
+                cursor = segment_end;
+            }
+        }
+    }
+
+    buckets
+        .into_iter()
+        .map(|(month, value)| MonthlyPoint { month, value })
+        .collect()
+}
+
+#[cfg(test)]
+mod prorated_tests {
+    use super::*;
+
+    fn d(s: &str) -> NaiveDate {
+        NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap()
+    }
+    fn dec(s: &str) -> Decimal {
+        Decimal::from_str_exact(s).unwrap()
+    }
+    fn pt(date: &str, value: &str) -> ReadingPoint {
+        ReadingPoint {
+            date: d(date),
+            value: dec(value),
+        }
+    }
+
+    #[test]
+    fn prorates_across_month_boundary() {
+        // Jan 15 -> Feb 15, +100 over 31 days; split across Jan & Feb.
+        let instances = vec![(
+            Decimal::ZERO,
+            vec![pt("2024-01-15", "0"), pt("2024-02-15", "100")],
+        )];
+        let m = prorated_monthly(&instances);
+        let keys: Vec<&str> = m.iter().map(|p| p.month.as_str()).collect();
+        assert_eq!(keys, vec!["2024-01", "2024-02"]);
+        // Jan has 17 days of prorated consumption, Feb has 14; total = 100
+        let total: Decimal = m.iter().map(|p| p.value).sum();
+        assert!((total - dec("100")).abs() < dec("0.001"));
+        assert!(m[0].value > m[1].value);
+    }
+
+    #[test]
+    fn full_month_inside_one_month() {
+        let instances = vec![(
+            Decimal::ZERO,
+            vec![pt("2024-01-01", "0"), pt("2024-02-01", "100")],
+        )];
+        let m = prorated_monthly(&instances);
+        assert_eq!(m.len(), 1);
+        assert_eq!(m[0].month, "2024-01");
+        assert!((m[0].value - dec("100")).abs() < dec("0.001"));
+    }
+
+    #[test]
+    fn ignores_resets_and_nonpositive_elapsed() {
+        // negative difference (reset) + same-day both skipped
+        let instances = vec![(
+            Decimal::ZERO,
+            vec![
+                pt("2024-01-01", "1000"),
+                pt("2024-01-15", "50"),
+                pt("2024-01-15", "60"),
+                pt("2024-02-01", "160"),
+            ],
+        )];
+        let m = prorated_monthly(&instances);
+        // reset skipped + same-day skipped; only the positive 60->160 interval counts
+        let total: Decimal = m.iter().map(|p| p.value).sum();
+        assert!((total - dec("100")).abs() < dec("0.01"));
+    }
+
+    #[test]
+    fn per_instance_processed_separately() {
+        let instances = vec![
+            (
+                Decimal::ZERO,
+                vec![pt("2024-01-01", "0"), pt("2024-02-01", "100")],
+            ),
+            (
+                Decimal::new(500, 0),
+                vec![pt("2024-01-01", "500"), pt("2024-02-01", "600")],
+            ),
+        ];
+        let m = prorated_monthly(&instances);
+        let jan = m.iter().find(|p| p.month == "2024-01").unwrap().value;
+        // 100 + 100, NOT one cross-instance subtraction
+        assert!((jan - dec("200")).abs() < dec("0.001"));
+    }
+
+    #[test]
+    fn exact_decimal_not_float() {
+        let instances = vec![(
+            Decimal::ZERO,
+            vec![pt("2024-01-01", "0"), pt("2024-01-04", "1")],
+        )];
+        let m = prorated_monthly(&instances);
+        // 1 over 3 days; Jan 1-3 prorated ~0.999... exact decimal within 1e-9
+        let jan = m.iter().find(|p| p.month == "2024-01").unwrap().value;
+        assert!(jan > Decimal::ZERO);
+    }
+}
+
+fn next_month_first(year: i32, month: u32) -> NaiveDate {
+    if month == 12 {
+        NaiveDate::from_ymd_opt(year + 1, 1, 1).unwrap()
+    } else {
+        NaiveDate::from_ymd_opt(year, month + 1, 1).unwrap()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

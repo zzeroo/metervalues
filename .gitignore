@@ -2,3 +2,6 @@
 .env
 .env.*
 !.env.*.example
+
+# local scratch data, never commit
+bootstrap/

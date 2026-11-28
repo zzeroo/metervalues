@@ -50,9 +50,17 @@ fn today() -> String {
 pub async fn dashboard(State(state): State<AppState>) -> Result<Html<String>, AppError> {
     let meters = db::list_meters(&state.db).await?;
 
+    let mut usages: Vec<String> = Vec::new();
+    for meter in &meters {
+        if let Ok(Some(html)) = crate::web::usage::render_usage_section(&state.db, meter.id).await {
+            usages.push(html);
+        }
+    }
+
     let view = DashboardView {
         meters: meters.iter().map(MeterCard::from_meter).collect(),
         today: today(),
+        usages,
     };
 
     render(DashboardTemplate { v: view })

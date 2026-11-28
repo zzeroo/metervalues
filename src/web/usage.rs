@@ -6,18 +6,20 @@ use axum::{
     http::StatusCode,
     response::{Html, IntoResponse, Response},
 };
+use chrono::Datelike;
 use sqlx::PgPool;
 
 use crate::{
     db,
     usage::ReadingPoint,
-    web::usage_view::{UsageView, usage_view},
+    web::usage_view::{UsageView, meter_charts, usage_view},
 };
 
 #[derive(Template)]
 #[template(path = "partials/usage_section.html")]
 struct UsageSectionTemplate {
     v: UsageView,
+    charts: crate::web::usage_view::MeterCharts,
 }
 
 /// Render `#usage-{meter_id}`; `Ok(None)` if meter doesn't exist.
@@ -49,15 +51,19 @@ pub async fn render_usage_section(db: &PgPool, meter_id: i64) -> Result<Option<S
         per_instance.push((instance.initial_reading, points));
     }
 
-    let view = usage_view(
+    let today = chrono::Local::now().date_naive();
+    let current_year = today.year();
+
+    let view = usage_view(meter.id, &meter.name, &meter.unit, today, &per_instance);
+    let charts = meter_charts(
         meter.id,
         &meter.name,
         &meter.unit,
-        chrono::Local::now().date_naive(),
+        current_year,
         &per_instance,
     );
 
-    let html = UsageSectionTemplate { v: view }
+    let html = UsageSectionTemplate { v: view, charts }
         .render()
         .map_err(|e| e.to_string())?;
     Ok(Some(html))

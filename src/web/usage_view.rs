@@ -147,6 +147,262 @@ pub fn usage_view(
     }
 }
 
+// ---------------------------------------------------------------------------
+// Phase-8 revision: TWO server-rendered SVG charts per meter (no JS/Chart.js)
+// + per-year coloring: LIGHT for past years, STRONG RED for current year.
+// Calculation = prorated daily (`usage::prorated_monthly`); my reading-date
+// `usage_view` summary above is left intact.
+// ---------------------------------------------------------------------------
+
+pub const MONTH_NAMES: [&str; 12] = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
+
+pub const PAST_YEAR_COLOR: &str = "#a8c5e0"; // light (past years)
+pub const CURRENT_YEAR_COLOR: &str = "#d32f2f"; // strong red (current year)
+
+pub fn year_color(year: i32, current_year: i32) -> &'static str {
+    if year == current_year {
+        CURRENT_YEAR_COLOR
+    } else {
+        PAST_YEAR_COLOR
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct SeriesPoint {
+    pub x: f64,
+    pub y: f64,
+    pub month: String,
+    pub value: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct YearSeries {
+    pub year: i32,
+    pub color: &'static str,
+    pub points: Vec<SeriesPoint>,
+    pub polyline: String,
+    pub legend_y: u32,
+}
+
+#[derive(Debug, Clone)]
+pub struct MonthlyComparison {
+    pub width: u32,
+    pub height: u32,
+    pub pad_left: u32,
+    pub pad_top: u32,
+    pub inner_w: u32,
+    pub inner_h: u32,
+    pub axis_y: f64,
+    pub months: Vec<String>,
+    pub series: Vec<YearSeries>,
+    pub current_year: i32,
+}
+
+#[derive(Debug, Clone)]
+pub struct AnnualBar {
+    pub year: i32,
+    pub value: String,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub color: &'static str,
+}
+
+#[derive(Debug, Clone)]
+pub struct AnnualChart {
+    pub width: u32,
+    pub height: u32,
+    pub pad_left: u32,
+    pub pad_top: u32,
+    pub inner_w: u32,
+    pub inner_h: u32,
+    pub axis_y: f64,
+    pub bars: Vec<AnnualBar>,
+    pub current_year: i32,
+}
+
+#[derive(Debug, Clone)]
+pub struct MeterCharts {
+    pub meter_id: i64,
+    pub meter_name: String,
+    pub unit: String,
+    pub monthly: Option<MonthlyComparison>,
+    pub annual: Option<AnnualChart>,
+}
+
+/// Build two charts per meter from per-instance readings (prorated daily).
+pub fn meter_charts(
+    meter_id: i64,
+    meter_name: &str,
+    unit: &str,
+    current_year: i32,
+    instances: &[(Decimal, Vec<ReadingPoint>)],
+) -> MeterCharts {
+    let monthly_points = usage::prorated_monthly(instances); // sorted YYYY-MM
+    MeterCharts {
+        meter_id,
+        meter_name: meter_name.to_string(),
+        unit: unit.to_string(),
+        monthly: monthly_comparison(&monthly_points, current_year),
+        annual: annual_chart(&monthly_points, current_year),
+    }
+}
+
+fn monthly_comparison(monthly: &[MonthlyPoint], current_year: i32) -> Option<MonthlyComparison> {
+    if monthly.is_empty() {
+        return None;
+    }
+
+    let mut years: Vec<i32> = monthly
+        .iter()
+        .filter_map(|p| p.month.get(0..4).and_then(|y| y.parse::<i32>().ok()))
+        .collect();
+    years.sort_unstable();
+    years.dedup();
+    if years.is_empty() {
+        return None;
+    }
+
+    let max_value = monthly
+        .iter()
+        .map(|p| p.value)
+        .max()
+        .unwrap_or(Decimal::ZERO)
+        .max(Decimal::ONE);
+    let max_f = max_value.to_string().parse::<f64>().unwrap_or(1.0).max(1.0);
+
+    let inner_w = INNER_W as f64;
+    let inner_h = INNER_H as f64;
+    let month_x = |m: usize| PAD_LEFT as f64 + ((m.saturating_sub(1)) as f64 / 11.0) * inner_w;
+
+    let series = years
+        .into_iter()
+        .enumerate()
+        .map(|(series_index, year)| {
+            let mut points = Vec::new();
+            for (m, _name) in MONTH_NAMES.iter().enumerate() {
+                let key = format!("{year:04}-{:02}", m + 1);
+                if let Some(p) = monthly.iter().find(|p| p.month == key) {
+                    let v = p.value.to_string().parse::<f64>().unwrap_or(0.0);
+                    let x = month_x(m + 1);
+                    let y = PAD_TOP as f64 + inner_h - (v / max_f) * inner_h;
+                    points.push(SeriesPoint {
+                        x,
+                        y,
+                        month: key,
+                        value: fmt3(p.value),
+                    });
+                }
+            }
+            let polyline = points
+                .iter()
+                .map(|p| format!("{:.3},{:.3}", p.x, p.y))
+                .collect::<Vec<_>>()
+                .join(" ");
+            let legend_y = CHART_HEIGHT
+                .saturating_sub(8)
+                .saturating_sub(series_index as u32 * 14);
+            YearSeries {
+                year,
+                color: year_color(year, current_year),
+                points,
+                polyline,
+                legend_y,
+            }
+        })
+        .collect();
+
+    Some(MonthlyComparison {
+        width: CHART_WIDTH,
+        height: CHART_HEIGHT,
+        pad_left: PAD_LEFT,
+        pad_top: PAD_TOP,
+        inner_w: INNER_W,
+        inner_h: INNER_H,
+        axis_y: (PAD_TOP + INNER_H) as f64,
+        months: MONTH_NAMES.iter().map(|s| s.to_string()).collect(),
+        series,
+        current_year,
+    })
+}
+
+fn annual_chart(monthly: &[MonthlyPoint], current_year: i32) -> Option<AnnualChart> {
+    if monthly.is_empty() {
+        return None;
+    }
+    let mut totals: std::collections::BTreeMap<i32, Decimal> = std::collections::BTreeMap::new();
+    for p in monthly {
+        if let Some(y) = p.month.get(0..4).and_then(|y| y.parse::<i32>().ok()) {
+            *totals.entry(y).or_insert(Decimal::ZERO) += p.value;
+        }
+    }
+    if totals.is_empty() {
+        return None;
+    }
+
+    let years: Vec<i32> = totals.keys().copied().collect();
+    let max_total = totals
+        .values()
+        .copied()
+        .max()
+        .unwrap_or(Decimal::ZERO)
+        .max(Decimal::ONE);
+    let max_f = max_total.to_string().parse::<f64>().unwrap_or(1.0).max(1.0);
+
+    let inner_w = INNER_W as f64;
+    let inner_h = INNER_H as f64;
+    let n = years.len().max(1) as f64;
+    let slot = inner_w / n;
+    let bar_w = (slot * 0.7).max(1.0);
+
+    let bars = years
+        .into_iter()
+        .enumerate()
+        .map(|(i, year)| {
+            let total = totals.get(&year).copied().unwrap_or(Decimal::ZERO);
+            let total_f = total.to_string().parse::<f64>().unwrap_or(0.0);
+            let h = (total_f / max_f) * inner_h;
+            let x = PAD_LEFT as f64 + slot * i as f64 + (slot - bar_w) / 2.0;
+            let y = PAD_TOP as f64 + inner_h - h;
+            AnnualBar {
+                year,
+                value: fmt3(total),
+                x,
+                y,
+                w: bar_w,
+                h,
+                color: year_color(year, current_year),
+            }
+        })
+        .collect();
+
+    Some(AnnualChart {
+        width: CHART_WIDTH,
+        height: CHART_HEIGHT,
+        pad_left: PAD_LEFT,
+        pad_top: PAD_TOP,
+        inner_w: INNER_W,
+        inner_h: INNER_H,
+        axis_y: (PAD_TOP + INNER_H) as f64,
+        bars,
+        current_year,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
