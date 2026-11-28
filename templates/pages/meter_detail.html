@@ -34,4 +34,15 @@
     {% include "partials/readings_table.html" %}
     {% endif %}
 </div>
+
+<details class="csv-section">
+    <summary>Import readings from CSV</summary>
+    <a download href="/readings-template.csv">Download CSV template</a>
+    <form hx-post="/ui/import/readings" hx-encoding="multipart/form-data"
+          hx-target="#readings" hx-swap="outerHTML">
+        <input type="hidden" name="meter_id" value="{{ v.meter.id }}">
+        <input type="file" name="file" accept=".csv,text/csv" required>
+        <button type="submit">Import readings</button>
+    </form>
+</details>
 {% endblock %}
