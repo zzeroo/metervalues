@@ -169,15 +169,41 @@ pub const MONTH_NAMES: [&str; 12] = [
     "December",
 ];
 
-pub const PAST_YEAR_COLOR: &str = "#a8c5e0"; // light (past years)
 pub const CURRENT_YEAR_COLOR: &str = "#d32f2f"; // strong red (current year)
+// past years: bold blue (year before) -> progressively lighter -> nearly gray (oldest)
+pub const PAST_BOLD_BLUE: (u8, u8, u8) = (0x1f, 0x6f, 0xeb);
+pub const PAST_NEARLY_GRAY: (u8, u8, u8) = (0xc8, 0xc8, 0xc8);
 
-pub fn year_color(year: i32, current_year: i32) -> &'static str {
-    if year == current_year {
-        CURRENT_YEAR_COLOR
-    } else {
-        PAST_YEAR_COLOR
+fn lerp(a: u8, b: u8, t: f64) -> u8 {
+    (a as f64 + (b as f64 - a as f64) * t)
+        .round()
+        .clamp(0.0, 255.0) as u8
+}
+
+/// `year >= current_year` -> strong red; otherwise a blue->gray gradient.
+/// `distance = current_year - year`; `t = (distance-1)/(max_distance-1)`,
+/// where `max_distance = current_year - oldest_year`. t=0 (year before) ->
+/// bold blue; t=1 (oldest) -> nearly gray. Returns `#rrggbb`.
+pub fn year_color(year: i32, current_year: i32, oldest_year: i32) -> String {
+    if year >= current_year {
+        return CURRENT_YEAR_COLOR.to_string();
     }
+
+    let max_distance = (current_year - oldest_year).max(1);
+    let distance = current_year - year;
+    let t = if max_distance <= 1 {
+        0.0
+    } else {
+        (distance - 1) as f64 / (max_distance - 1) as f64
+    };
+
+    let (r, g, b) = (
+        lerp(PAST_BOLD_BLUE.0, PAST_NEARLY_GRAY.0, t),
+        lerp(PAST_BOLD_BLUE.1, PAST_NEARLY_GRAY.1, t),
+        lerp(PAST_BOLD_BLUE.2, PAST_NEARLY_GRAY.2, t),
+    );
+
+    format!("#{r:02x}{g:02x}{b:02x}")
 }
 
 #[derive(Debug, Clone)]
@@ -191,7 +217,7 @@ pub struct SeriesPoint {
 #[derive(Debug, Clone)]
 pub struct YearSeries {
     pub year: i32,
-    pub color: &'static str,
+    pub color: String,
     pub points: Vec<SeriesPoint>,
     pub polyline: String,
     pub legend_y: u32,
@@ -219,7 +245,7 @@ pub struct AnnualBar {
     pub y: f64,
     pub w: f64,
     pub h: f64,
-    pub color: &'static str,
+    pub color: String,
 }
 
 #[derive(Debug, Clone)]
@@ -276,6 +302,7 @@ fn monthly_comparison(monthly: &[MonthlyPoint], current_year: i32) -> Option<Mon
     if years.is_empty() {
         return None;
     }
+    let oldest_year = *years.first().unwrap();
 
     let max_value = monthly
         .iter()
@@ -318,7 +345,7 @@ fn monthly_comparison(monthly: &[MonthlyPoint], current_year: i32) -> Option<Mon
                 .saturating_sub(series_index as u32 * 14);
             YearSeries {
                 year,
-                color: year_color(year, current_year),
+                color: year_color(year, current_year, oldest_year),
                 points,
                 polyline,
                 legend_y,
@@ -355,6 +382,7 @@ fn annual_chart(monthly: &[MonthlyPoint], current_year: i32) -> Option<AnnualCha
     }
 
     let years: Vec<i32> = totals.keys().copied().collect();
+    let oldest_year = *years.first().unwrap();
     let max_total = totals
         .values()
         .copied()
@@ -385,7 +413,7 @@ fn annual_chart(monthly: &[MonthlyPoint], current_year: i32) -> Option<AnnualCha
                 y,
                 w: bar_w,
                 h,
-                color: year_color(year, current_year),
+                color: year_color(year, current_year, oldest_year),
             }
         })
         .collect();
