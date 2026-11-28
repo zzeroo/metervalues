@@ -1,0 +1,28 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}{{ v.meter.name }} – Meter Details{% endblock %}
+
+{% block header %}
+<a href="/">← Back to dashboard</a>
+{% endblock %}
+
+{% block content %}
+<h1>{{ v.meter.name }}</h1>
+<p>Unit: {{ v.meter.unit }}</p>
+
+<h2>Meter instances</h2>
+
+{% if v.instances.is_empty() %}
+<p>No meter instances found.</p>
+{% else %}
+{% include "partials/instances_grid.html" %}
+{% endif %}
+
+<h2>Readings</h2>
+
+{% if v.readings.is_empty() %}
+<p>No readings found.</p>
+{% else %}
+{% include "partials/readings_table.html" %}
+{% endif %}
+{% endblock %}
