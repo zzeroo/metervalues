@@ -192,3 +192,71 @@ async fn old_json_api_still_works() {
         .to_string();
     assert!(content_type.starts_with("application/json"));
 }
+
+// ---- Phase 6: legacy vanilla removed; /meter.html -> /meters/{id} 301 ----
+
+#[tokio::test]
+async fn legacy_meter_html_redirects_301() {
+    let db = test_db().await;
+    let meter_id = make_meter_phase6(&db).await;
+    let app = metervalues::create_app(db.clone());
+
+    let response = app
+        .oneshot(get(&format!("/meter.html?id={meter_id}")))
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::MOVED_PERMANENTLY);
+    assert_eq!(
+        response
+            .headers()
+            .get("location")
+            .unwrap()
+            .to_str()
+            .unwrap(),
+        format!("/meters/{meter_id}")
+    );
+
+    cleanup_meter(&db, meter_id).await;
+}
+
+#[tokio::test]
+async fn legacy_meter_html_without_id_redirects_home() {
+    let db = test_db().await;
+    let app = metervalues::create_app(db);
+
+    let response = app.oneshot(get("/meter.html")).await.unwrap();
+    assert_eq!(response.status(), StatusCode::MOVED_PERMANENTLY);
+    assert_eq!(
+        response
+            .headers()
+            .get("location")
+            .unwrap()
+            .to_str()
+            .unwrap(),
+        "/"
+    );
+}
+
+#[tokio::test]
+async fn vanilla_assets_removed() {
+    let db = test_db().await;
+    let app = metervalues::create_app(db);
+
+    for uri in ["/app.js", "/meter.js", "/index.html", "/meter.html.js"] {
+        let response = app.clone().oneshot(get(uri)).await.unwrap();
+        assert!(
+            !response.status().is_success(),
+            "{uri} should not be served"
+        );
+    }
+}
+
+async fn make_meter_phase6(db: &sqlx::PgPool) -> i64 {
+    sqlx::query_scalar("INSERT INTO meters (name, unit) VALUES ($1, $2) RETURNING id")
+        .bind("Phase6 Redirect")
+        .bind("kWh")
+        .fetch_one(db)
+        .await
+        .unwrap()
+}

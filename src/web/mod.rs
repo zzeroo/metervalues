@@ -17,8 +17,12 @@ pub mod views;
 
 use axum::{
     Router,
+    extract::Query,
+    http::StatusCode,
+    response::{IntoResponse, Response},
     routing::{delete, get, patch, post},
 };
+use serde::Deserialize;
 
 use crate::state::AppState;
 
@@ -26,6 +30,8 @@ pub fn router() -> Router<AppState> {
     Router::new()
         // read-only pages
         .route("/", get(pages::dashboard))
+        // Phase 6: legacy vanilla meter page -> SSR meter detail (301)
+        .route("/meter.html", get(meter_html_redirect))
         .route("/meters/{id}", get(pages::meter_detail))
         // Phase 4: CSV import over htmx + multipart
         .route("/ui/import/meters", post(imports::import_meters))
@@ -52,4 +58,23 @@ pub fn router() -> Router<AppState> {
             "/ui/meter-instances/{meter_instance_id}/readings",
             post(ui::create_reading),
         )
+}
+
+#[derive(Deserialize)]
+struct MeterHtmlQuery {
+    id: Option<String>,
+}
+
+/// Old `/meter.html?id=X` -> `/meters/X` (301); no/invalid id -> `/`.
+async fn meter_html_redirect(Query(query): Query<MeterHtmlQuery>) -> Response {
+    let location = match query.id.and_then(|id| id.trim().parse::<i64>().ok()) {
+        Some(meter_id) => format!("/meters/{meter_id}"),
+        None => "/".to_string(),
+    };
+
+    (
+        StatusCode::MOVED_PERMANENTLY,
+        [("Location", location.as_str())],
+    )
+        .into_response()
 }
