@@ -6,16 +6,19 @@
 <section>
     <h2>Meters</h2>
 
+    <details class="add-meter">
+        <summary>+ New meter</summary>
+        <form class="meter-form"
+              hx-post="/ui/meters" hx-target="#meters-list" hx-swap="innerHTML"
+              hx-disabled-elt="find button">
+            <label>Name <input type="text" name="name" required></label>
+            <label>Unit <input type="text" name="unit" required placeholder="kWh / m³"></label>
+            <button type="submit">Create meter</button>
+        </form>
+    </details>
+
     <div id="meters">
-        <div id="meters-list" class="meter-grid">
-            {% if v.meters.is_empty() %}
-            <p>No meters found.</p>
-            {% else %}
-            {% for meter in v.meters %}
-            {% include "partials/meter_card.html" %}
-            {% endfor %}
-            {% endif %}
-        </div>
+        {% include "partials/meters_list.html" %}
     </div>
 </section>
 {% endblock %}

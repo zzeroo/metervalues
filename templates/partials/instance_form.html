@@ -1,0 +1,11 @@
+<form class="meter-instance-form"
+      hx-post="/ui/meters/{{ v.meter.id }}/instances"
+      hx-target="#meter-instances-section" hx-swap="outerHTML"
+      hx-disabled-elt="find button">
+    <label>Meter number <input type="text" name="meter_number" required></label>
+    <label>Initial reading <input type="number" name="initial_reading" step="0.001" min="0" value="0" required></label>
+    <label>Initial reading date <input type="date" name="initial_reading_date" value="{{ v.today }}" required></label>
+    <label>Installed at <input type="date" name="installed_at" value="{{ v.today }}" required></label>
+    <button type="submit">Add meter instance</button>
+    <p class="form-message"></p>
+</form>

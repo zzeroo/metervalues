@@ -5,6 +5,29 @@
         <p>Installed: {{ instance.installed_at }}</p>
         <p>Initial reading: {{ instance.initial_reading }} on {{ instance.initial_reading_date }}</p>
         <p>{{ instance.status_label }}</p>
+
+        {% if instance.active %}
+        <button type="button"
+                hx-patch="/ui/meter-instances/{{ instance.id }}"
+                hx-vals='{"removed_at":"{{ v.today }}"}'
+                hx-target="#meter-instances-section" hx-swap="outerHTML"
+                hx-confirm="Remove meter instance &quot;{{ instance.meter_number }}&quot; as of {{ v.today }}?">
+            Remove instance
+        </button>
+
+        <details class="exchange-instance">
+            <summary>Exchange this meter</summary>
+            <form hx-post="/ui/meter-instances/{{ instance.id }}/exchange"
+                  hx-target="#meter-instances-section" hx-swap="outerHTML">
+                <label>Removed at <input type="date" name="removed_at" value="{{ v.today }}" required></label>
+                <label>New meter number <input type="text" name="meter_number" required></label>
+                <label>Initial reading <input type="number" name="initial_reading" step="0.001" min="0" value="0" required></label>
+                <label>Initial reading date <input type="date" name="initial_reading_date" value="{{ v.today }}" required></label>
+                <label>Installed at <input type="date" name="installed_at" value="{{ v.today }}" required></label>
+                <button type="submit">Exchange</button>
+            </form>
+        </details>
+        {% endif %}
     </div>
     {% endfor %}
 </div>

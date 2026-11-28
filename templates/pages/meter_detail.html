@@ -10,19 +10,28 @@
 <h1>{{ v.meter.name }}</h1>
 <p>Unit: {{ v.meter.unit }}</p>
 
-<h2>Meter instances</h2>
+<button type="button" class="delete-meter-button"
+        hx-delete="/ui/meters/{{ v.meter.id }}"
+        hx-confirm="Delete meter &quot;{{ v.meter.name }}&quot; and all its readings?&#10;&#10;This cannot be undone."
+        hx-swap="none">
+    Delete meter
+</button>
 
-{% if v.instances.is_empty() %}
-<p>No meter instances found.</p>
+{% include "partials/meter_instances_section.html" %}
+
+<h2>Add reading</h2>
+{% if let Some(form) = v.reading_form %}
+{% include "partials/reading_form.html" %}
 {% else %}
-{% include "partials/instances_grid.html" %}
+<p id="reading-form">No active meter instance available.</p>
 {% endif %}
 
 <h2>Readings</h2>
-
-{% if v.readings.is_empty() %}
-<p>No readings found.</p>
-{% else %}
-{% include "partials/readings_table.html" %}
-{% endif %}
+<div id="readings">
+    {% if v.readings.is_empty() %}
+    <p>No readings found.</p>
+    {% else %}
+    {% include "partials/readings_table.html" %}
+    {% endif %}
+</div>
 {% endblock %}

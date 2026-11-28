@@ -1,0 +1,20 @@
+<div id="readings">
+    {% if v.readings.is_empty() %}
+    <p>No readings found.</p>
+    {% else %}
+    <table class="readings-table" id="readings-table">
+        <thead>
+            <tr><th>Date</th><th>Meter</th><th>Value</th></tr>
+        </thead>
+        <tbody>
+            {% for reading in v.readings %}
+            <tr>
+                <td>{{ reading.reading_date }}</td>
+                <td>{{ reading.meter_number }}</td>
+                <td>{{ reading.value }} {{ v.unit }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</div>
