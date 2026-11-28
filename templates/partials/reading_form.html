@@ -1,0 +1,10 @@
+<form id="reading-form" class="reading-form"
+      {% if form.oob %}hx-swap-oob="true"{% endif %}
+      hx-post="/ui/meter-instances/{{ form.active_instance_id }}/readings"
+      hx-target="#readings" hx-swap="outerHTML"
+      hx-disabled-elt="find button">
+    <label>Date <input type="date" name="reading_date" value="{{ form.today }}" required></label>
+    <label>Value ({{ form.unit }}) <input type="number" name="value" step="0.001" min="0" required></label>
+    <button type="submit">Add reading</button>
+    {% if let Some(err) = form.error %}<p class="form-error">{{ err }}</p>{% endif %}
+</form>

@@ -94,6 +94,39 @@ pub struct MeterDetailView {
     pub readings: Vec<ReadingRow>,
     pub has_active: bool,
     pub today: String,
+    pub reading_form: Option<ReadingFormView>,
+}
+
+/// `id="meter-instances-section"` fragment view.
+#[derive(Debug, Clone)]
+pub struct InstancesSection {
+    pub meter: MeterCard,
+    pub instances: Vec<InstanceRow>,
+    pub today: String,
+}
+
+/// `id="reading-form"` fragment view.
+#[derive(Debug, Clone)]
+pub struct ReadingFormView {
+    pub active_instance_id: i64,
+    pub unit: String,
+    pub today: String,
+    pub error: Option<String>,
+    /// render `hx-swap-oob="true"` for out-of-band swaps
+    pub oob: bool,
+}
+
+/// `id="meters-list"` fragment view.
+#[derive(Debug, Clone)]
+pub struct MetersListView {
+    pub meters: Vec<MeterCard>,
+}
+
+/// `id="readings"` fragment view.
+#[derive(Debug, Clone)]
+pub struct ReadingsView {
+    pub unit: String,
+    pub readings: Vec<ReadingRow>,
 }
 
 pub fn fmt_date(d: NaiveDate) -> String {

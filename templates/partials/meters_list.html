@@ -1,0 +1,9 @@
+<div id="meters-list" class="meter-grid">
+    {% if v.meters.is_empty() %}
+    <p>No meters found.</p>
+    {% else %}
+    {% for meter in v.meters %}
+    {% include "partials/meter_card.html" %}
+    {% endfor %}
+    {% endif %}
+</div>

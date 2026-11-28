@@ -90,12 +90,27 @@ pub async fn meter_detail(
     }
     let readings = sort_readings_newest_first(readings);
 
+    let meter_card = MeterCard::from_meter(&meter);
+    let active_instance_id = instances
+        .iter()
+        .find(|i| i.removed_at.is_none())
+        .map(|i| i.id);
+
+    let reading_form = active_instance_id.map(|id| views::ReadingFormView {
+        active_instance_id: id,
+        unit: meter_card.unit.clone(),
+        today: today(),
+        error: None,
+        oob: false,
+    });
+
     let view = MeterDetailView {
-        meter: MeterCard::from_meter(&meter),
+        meter: meter_card,
         instances: rows,
         readings,
         has_active,
         today: today(),
+        reading_form,
     };
 
     render(MeterDetailTemplate { v: view })

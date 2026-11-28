@@ -20,6 +20,19 @@
         {% block content %}{% endblock %}
     </main>
 
+    <div id="toast" aria-live="polite"></div>
+
     <script src="/htmx.min.js" defer></script>
+    <script>
+      // minimal toast wiring for htmx `HX-Trigger: {"showToast": {...}}`
+      document.body.addEventListener("showToast", function (event) {
+        var el = document.getElementById("toast");
+        var detail = event.detail || {};
+        el.textContent = detail.message || "";
+        el.className = "toast toast-" + (detail.kind || "ok");
+        clearTimeout(window.__toastTimer);
+        window.__toastTimer = setTimeout(function () { el.textContent = ""; }, 4000);
+      });
+    </script>
 </body>
 </html>
