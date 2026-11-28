@@ -3,20 +3,24 @@
 
     {% if !v.has_usage %}
     <p>Not enough readings for a usage chart.</p>
-    {% else %}
+    {% endif %}
+
     <div class="usage-summary">
-        {% if let Some(latest) = v.latest_value %}
+        {% if let Some(card) = charts.ytd_last %}
         <div class="usage-card">
-            <span>Last usage</span>
-            <strong>{{ latest }} {{ v.unit }}</strong>
+            <span>{{ card.label }}</span>
+            <strong>{{ card.value }}</strong>
+            <span>{{ charts.unit }}</span>
         </div>
         {% endif %}
+        {% if let Some(card) = charts.ytd_current %}
         <div class="usage-card">
-            <span>Last 12 months</span>
-            <strong>{{ v.last_12_months }} {{ v.unit }}</strong>
+            <span>{{ card.label }}</span>
+            <strong>{{ card.value }}</strong>
+            <span>{{ charts.unit }}</span>
         </div>
+        {% endif %}
     </div>
-    {% endif %}
 
     <div class="usage-charts">
         {% if let Some(chart) = charts.monthly %}

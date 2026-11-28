@@ -60,6 +60,7 @@ pub async fn render_usage_section(db: &PgPool, meter_id: i64) -> Result<Option<S
         &meter.name,
         &meter.unit,
         current_year,
+        today.month(),
         &per_instance,
     );
 

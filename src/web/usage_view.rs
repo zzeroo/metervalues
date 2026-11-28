@@ -154,6 +154,10 @@ pub fn usage_view(
 // `usage_view` summary above is left intact.
 // ---------------------------------------------------------------------------
 
+pub const MONTH_SHORT: [&str; 12] = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
 pub const MONTH_NAMES: [&str; 12] = [
     "January",
     "February",
@@ -268,6 +272,15 @@ pub struct MeterCharts {
     pub unit: String,
     pub monthly: Option<MonthlyComparison>,
     pub annual: Option<AnnualChart>,
+    /// year-to-date cards (Jan -> current month), prorated; left=last year, right=current
+    pub ytd_last: Option<YtdCard>,
+    pub ytd_current: Option<YtdCard>,
+}
+
+#[derive(Debug, Clone)]
+pub struct YtdCard {
+    pub label: String,
+    pub value: String,
 }
 
 /// Build two charts per meter from per-instance readings (prorated daily).
@@ -276,6 +289,7 @@ pub fn meter_charts(
     meter_name: &str,
     unit: &str,
     current_year: i32,
+    current_month: u32,
     instances: &[(Decimal, Vec<ReadingPoint>)],
 ) -> MeterCharts {
     let monthly_points = usage::prorated_monthly(instances); // sorted YYYY-MM
@@ -285,7 +299,59 @@ pub fn meter_charts(
         unit: unit.to_string(),
         monthly: monthly_comparison(&monthly_points, current_year),
         annual: annual_chart(&monthly_points, current_year),
+        ytd_last: ytd_card(&monthly_points, current_year - 1, current_month),
+        ytd_current: ytd_card(&monthly_points, current_year, current_month),
     }
+}
+
+fn ytd_card(monthly: &[MonthlyPoint], year: i32, upto_month: u32) -> Option<YtdCard> {
+    let mut total = Decimal::ZERO;
+    let mut found = false;
+    for p in monthly {
+        let Some((y, m)) = parse_key(&p.month) else {
+            continue;
+        };
+        if y == year && (1..=upto_month).contains(&m) {
+            total += p.value;
+            found = true;
+        }
+    }
+    if !found {
+        return None;
+    }
+    let month_name = MONTH_SHORT[(upto_month.saturating_sub(1).min(11)) as usize];
+    Some(YtdCard {
+        label: format!("Jan\u{2013}{month_name} {year}"),
+        value: fmt_thousands_1dp(total),
+    })
+}
+
+fn parse_key(key: &str) -> Option<(i32, u32)> {
+    let y = key.get(0..4)?.parse::<i32>().ok()?;
+    let m = key.get(5..7)?.parse::<u32>().ok()?;
+    Some((y, m))
+}
+
+/// one decimal + thousands `,`
+pub fn fmt_thousands_1dp(d: Decimal) -> String {
+    let s = format!("{d:.1}");
+    let (int_part, frac) = s.split_once('.').unwrap_or((&s, ""));
+    let neg = int_part.starts_with('-');
+    let digits = int_part.trim_start_matches('-');
+    let mut grouped = String::new();
+    for (i, ch) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i) % 3 == 0 {
+            grouped.push(',');
+        }
+        grouped.push(ch);
+    }
+    format!(
+        "{}{}{}{}",
+        if neg { "-" } else { "" },
+        grouped,
+        if frac.is_empty() { "" } else { "." },
+        frac
+    )
 }
 
 fn monthly_comparison(monthly: &[MonthlyPoint], current_year: i32) -> Option<MonthlyComparison> {
