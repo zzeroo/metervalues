@@ -8,7 +8,7 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="icon" href="/favicon.ico" sizes="any">
 </head>
-<body hx-boost="true">
+<body hx-boost="true" hx-push-url="false">
 
     <header>
         {% block header %}
@@ -23,16 +23,6 @@
     <div id="toast" aria-live="polite"></div>
 
     <script src="/htmx.min.js" defer></script>
-    <script>
-      // minimal toast wiring for htmx `HX-Trigger: {"showToast": {...}}`
-      document.body.addEventListener("showToast", function (event) {
-        var el = document.getElementById("toast");
-        var detail = event.detail || {};
-        el.textContent = detail.message || "";
-        el.className = "toast toast-" + (detail.kind || "ok");
-        clearTimeout(window.__toastTimer);
-        window.__toastTimer = setTimeout(function () { el.textContent = ""; }, 4000);
-      });
-    </script>
+    <script src="/toast.js" defer></script>
 </body>
 </html>
