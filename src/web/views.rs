@@ -94,7 +94,6 @@ pub struct MeterDetailView {
     pub meter: MeterCard,
     pub instances: Vec<InstanceRow>,
     pub readings: Vec<ReadingRow>,
-    pub has_active: bool,
     pub today: String,
     pub reading_form: Option<ReadingFormView>,
 }
@@ -113,7 +112,6 @@ pub struct ReadingFormView {
     pub active_instance_id: i64,
     pub unit: String,
     pub today: String,
-    pub error: Option<String>,
     /// render `hx-swap-oob="true"` for out-of-band swaps
     pub oob: bool,
 }

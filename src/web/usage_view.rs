@@ -66,7 +66,7 @@ fn fmt3(d: Decimal) -> String {
 }
 
 /// Build chart geometry from monthly points (mirrors current JS math).
-pub fn chart_from_monthly(monthly: &[MonthlyPoint], unit: &str) -> Option<UsageChart> {
+pub fn chart_from_monthly(monthly: &[MonthlyPoint]) -> Option<UsageChart> {
     if monthly.is_empty() {
         return None;
     }
@@ -95,8 +95,6 @@ pub fn chart_from_monthly(monthly: &[MonthlyPoint], unit: &str) -> Option<UsageC
             y,
         });
     }
-
-    let _ = unit; // unit is rendered in <title> by the template
 
     let path_d = points
         .iter()
@@ -144,7 +142,7 @@ pub fn usage_view(
         has_usage: !entries.is_empty(),
         latest_value: latest.map(|e| fmt3(e.value)),
         last_12_months: fmt3(last_12_months),
-        chart: chart_from_monthly(&monthly, unit),
+        chart: chart_from_monthly(&monthly),
         monthly,
     }
 }

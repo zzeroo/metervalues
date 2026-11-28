@@ -107,7 +107,7 @@ pub async fn import_meters(
 ) -> Response {
     let hx = is_hx(&headers);
 
-    let (csv, _meter_id) = match read_multipart(multipart).await {
+    let (csv, _) = match read_multipart(multipart).await {
         Ok(v) => v,
         Err(resp) => return *resp,
     };

@@ -43,7 +43,7 @@ pub fn router() -> Router<AppState> {
         )
         .route("/api/import/readings", post(import::import_readings))
         .route("/health", get(health))
-        .fallback_service(ServeDir::new("static").append_index_html_on_directories(true))
+        .fallback_service(ServeDir::new("static"))
 }
 
 async fn health() -> axum::Json<serde_json::Value> {

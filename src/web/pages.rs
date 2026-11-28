@@ -81,7 +81,6 @@ pub async fn meter_detail(
         .map(views::InstanceRow::from_instance)
         .collect::<Vec<_>>();
     let rows = sort_instances(rows);
-    let has_active = rows.iter().any(|r| r.active);
 
     // Build the readings table across all instances (newest first),
     // mirroring the current `meter.js` behaviour.
@@ -108,7 +107,6 @@ pub async fn meter_detail(
         active_instance_id: id,
         unit: meter_card.unit.clone(),
         today: today(),
-        error: None,
         oob: false,
     });
 
@@ -116,7 +114,6 @@ pub async fn meter_detail(
         meter: meter_card,
         instances: rows,
         readings,
-        has_active,
         today: today(),
         reading_form,
     };

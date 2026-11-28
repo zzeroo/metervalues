@@ -220,8 +220,7 @@ pub async fn remove_meter_instance(
             initial_reading,
             initial_reading_date,
             installed_at,
-            removed_at,
-            created_at
+            removed_at
         "#,
     )
     .bind(removed_at)
@@ -287,8 +286,7 @@ pub async fn exchange_meter_instance(
             initial_reading,
             initial_reading_date,
             installed_at,
-            removed_at,
-            created_at
+            removed_at
         "#,
     )
     .bind(meter_id)

@@ -171,7 +171,6 @@ fn render_reading_form_oob(meter_unit: &str, meter_instance_id: i64) -> String {
             active_instance_id: meter_instance_id,
             unit: meter_unit.to_string(),
             today: today(),
-            error: None,
             oob: true,
         },
     }
