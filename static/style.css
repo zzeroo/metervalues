@@ -258,3 +258,88 @@ a {
 .csv-section a + a {
     margin-top: 0.5rem;
 }
+
+/* ------------------------------------------------------------
+   Usage charts
+   ------------------------------------------------------------ */
+
+.usage-section {
+    margin-top: 2.5rem;
+}
+
+.usage-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.usage-card {
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+    padding: 0.75rem 1rem;
+    border: 1px solid #ccc;
+    border-radius: 0.5rem;
+}
+
+.usage-card strong {
+    font-size: 1.25rem;
+}
+
+.usage-charts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 1rem;
+    align-items: start;
+}
+
+.usage-chart-figure {
+    margin: 0;
+}
+
+.usage-chart {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.chart-title {
+    font-size: 14px;
+    font-weight: 600;
+    fill: #222;
+}
+
+.chart-subtitle {
+    font-size: 12px;
+    fill: #666;
+}
+
+.chart-grid {
+    stroke: #e5e5e5;
+    stroke-width: 1;
+}
+
+.chart-axis {
+    stroke: #999;
+    stroke-width: 1;
+}
+
+.chart-axis-label {
+    font-size: 11px;
+    fill: #555;
+}
+
+.chart-legend {
+    font-size: 12px;
+}
+
+.usage-line {
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.usage-point {
+    stroke: #fff;
+    stroke-width: 1;
+}

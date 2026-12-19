@@ -2,7 +2,7 @@
 
 Small **Rust + PostgreSQL** application for monthly **Electricity, Water and Gas** meter readings.
 
-Server-rendered **HTML + askama**, interactive via **htmx** (no JS build, no client-side framework), with **server-rendered SVG charts** (two per meter: monthly-per-year + annual, prorated consumption; current year red, past years blue→gray; year-to-date cards). `style.css` + self-hosted `htmx`; CSP `script-src 'self'`. A JSON API and CSV import/export remain available. No authentication yet.
+Server-rendered **HTML + askama**, interactive via **htmx** (no JS build, no client-side framework), with **server-rendered SVG charts** (two per meter: the last three years compared month-by-month, plus annual totals showing the overall trend; prorated consumption, partial current year marked; current year red, past years blue/green; year-to-date cards). `style.css` + self-hosted `htmx`; CSP `script-src 'self'`. A JSON API and CSV import/export remain available. No authentication yet.
 
 ## Data model
 

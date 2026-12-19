@@ -64,6 +64,82 @@ async fn dashboard_renders_html_meter_list() {
 }
 
 #[tokio::test]
+async fn dashboard_renders_two_usage_charts_per_meter() {
+    let db = test_db().await;
+
+    let meter_id: i64 =
+        sqlx::query_scalar("INSERT INTO meters (name, unit) VALUES ($1, $2) RETURNING id")
+            .bind("SSR Charts Test")
+            .bind("kWh")
+            .fetch_one(&db)
+            .await
+            .unwrap();
+
+    let instance_id: i64 = sqlx::query_scalar(
+        r#"INSERT INTO meter_instances
+           (meter_id, meter_number, initial_reading, initial_reading_date, installed_at)
+           VALUES ($1,$2,0.000,'2024-01-01','2024-01-01') RETURNING id"#,
+    )
+    .bind(meter_id)
+    .bind(format!("SSR-CHARTS-{meter_id}"))
+    .fetch_one(&db)
+    .await
+    .unwrap();
+
+    // One reading on the first of each month; consecutive values differ by 10,
+    // so each full month of proration produces exactly 10 kWh.
+    for (index, (year, month)) in (2024..=2026)
+        .flat_map(|y| (1..=12).map(move |m| (y, m)))
+        .enumerate()
+    {
+        let date = chrono::NaiveDate::from_ymd_opt(year, month, 1).unwrap();
+        let value = Decimal::new(index as i64 * 10, 0);
+        sqlx::query(
+            "INSERT INTO readings (meter_instance_id, reading_date, value) VALUES ($1, $2, $3)",
+        )
+        .bind(instance_id)
+        .bind(date)
+        .bind(value)
+        .execute(&db)
+        .await
+        .unwrap();
+    }
+
+    let app = metervalues::create_app(db.clone());
+    let response = app.oneshot(get("/")).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = body_string(response).await;
+
+    // Isolate this meter's section so parallel tests cannot interfere.
+    let start = body
+        .find(&format!("id=\"usage-{meter_id}\""))
+        .expect("usage section missing");
+    let section = &body[start..];
+    let section = &section[..section.find("</section>").unwrap()];
+
+    // Two charts, both rendered as server-side SVG.
+    // Each title appears twice: once as the accessible SVG <title>, once as
+    // the visible <text> heading.
+    assert_eq!(
+        section
+            .matches("Monthly consumption calculated from cumulative meter readings.")
+            .count(),
+        2
+    );
+    assert_eq!(section.matches("Estimated annual consumption.").count(), 2);
+    assert!(section.contains("class=\"usage-line\""));
+    assert!(section.contains("class=\"usage-bar\""));
+    assert!(section.contains("class=\"chart-grid\""));
+    assert!(section.contains(">Jan</text>"));
+    assert!(section.contains(">Dec</text>"));
+    assert!(section.contains(">2024</text>"));
+    assert!(section.contains(">2026</text>"));
+    assert!(section.contains("kWh"));
+
+    cleanup_meter(&db, meter_id).await;
+}
+
+#[tokio::test]
 async fn meter_detail_renders_readonly_sections() {
     let db = test_db().await;
 

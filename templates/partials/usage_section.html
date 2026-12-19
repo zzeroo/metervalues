@@ -24,38 +24,71 @@
 
     <div class="usage-charts">
         {% if let Some(chart) = charts.monthly %}
-        {# ---- Chart 1: monthly comparison per year (LINE); light past, strong red current ---- #}
-        <svg viewBox="0 0 {{ chart.width }} {{ chart.height }}" class="usage-chart" xmlns="http://www.w3.org/2000/svg">
-            <text x="{{ chart.pad_left }}" y="14" class="chart-title">Monthly consumption by year ({{ charts.unit }})</text>
-            <line x1="{{ chart.pad_left }}" y1="{{ chart.axis_y }}" x2="{{ chart.pad_left + chart.inner_w }}" y2="{{ chart.axis_y }}" class="chart-axis"></line>
-            {% for series in chart.series %}
-            {% if !series.polyline.is_empty() %}
-            <polyline fill="none" stroke="{{ series.color }}" stroke-width="1.5" class="usage-line" points="{{ series.polyline }}"></polyline>
-            {% endif %}
-            {% for point in series.points %}
-            <circle cx="{{ point.x }}" cy="{{ point.y }}" r="3" fill="{{ series.color }}" class="usage-point">
-                <title>{{ series.year }} {{ point.month }}: {{ point.value }} {{ charts.unit }}</title>
-            </circle>
-            {% endfor %}
-            {% endfor %}
-            {# legend #}
-            {% for series in chart.series %}
-            <text x="{{ chart.pad_left }}" y="{{ series.legend_y }}" fill="{{ series.color }}" font-size="10">{{ series.year }}</text>
-            {% endfor %}
-        </svg>
+        {# ---- Chart 1: same month across years (LINE) ---- #}
+        <figure class="usage-chart-figure">
+            <svg viewBox="0 0 {{ chart.width }} {{ chart.height }}" class="usage-chart" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="monthly-title-{{ v.meter_id }}">
+                <title id="monthly-title-{{ v.meter_id }}">{{ chart.title }}</title>
+                <text x="{{ chart.pad_left }}" y="20" class="chart-title">{{ chart.title }}</text>
+                {% if !chart.subtitle.is_empty() %}
+                <text x="{{ chart.pad_left }}" y="36" class="chart-subtitle">{{ chart.subtitle }}</text>
+                {% endif %}
+
+                {% for tick in chart.y_ticks %}
+                <line x1="{{ chart.pad_left }}" y1="{{ tick.y }}" x2="{{ chart.pad_left + chart.inner_w }}" y2="{{ tick.y }}" class="chart-grid"></line>
+                <text x="{{ chart.pad_left - 8 }}" y="{{ tick.y }}" text-anchor="end" dominant-baseline="middle" class="chart-axis-label">{{ tick.text }}</text>
+                {% endfor %}
+                <line x1="{{ chart.pad_left }}" y1="{{ chart.axis_y }}" x2="{{ chart.pad_left + chart.inner_w }}" y2="{{ chart.axis_y }}" class="chart-axis"></line>
+
+                {% for label in chart.month_labels %}
+                <text x="{{ label.x }}" y="{{ label.y }}" text-anchor="middle" class="chart-axis-label">{{ label.text }}</text>
+                {% endfor %}
+
+                {% for series in chart.series %}
+                {% for segment in series.segments %}
+                {% if !segment.is_empty() %}
+                <polyline fill="none" stroke="{{ series.color }}" stroke-width="2" class="usage-line" points="{{ segment }}"></polyline>
+                {% endif %}
+                {% endfor %}
+                {% for point in series.points %}
+                <circle cx="{{ point.x }}" cy="{{ point.y }}" r="3" fill="{{ series.color }}" class="usage-point">
+                    <title>{{ series.year }} {{ point.month }}: {{ point.value }} {{ charts.unit }}</title>
+                </circle>
+                {% endfor %}
+                {% endfor %}
+
+                {# legend #}
+                {% for series in chart.series %}
+                <circle cx="{{ series.legend_x }}" cy="{{ series.legend_y }}" r="4" fill="{{ series.color }}"></circle>
+                <text x="{{ series.legend_text_x }}" y="{{ series.legend_y }}" dominant-baseline="middle" class="chart-legend" fill="{{ series.color }}">{{ series.year }}</text>
+                {% endfor %}
+            </svg>
+        </figure>
         {% endif %}
 
         {% if let Some(chart) = charts.annual %}
-        {# ---- Chart 2: annual consumption (BAR); light past, strong red current ---- #}
-        <svg viewBox="0 0 {{ chart.width }} {{ chart.height }}" class="usage-chart annual-chart" xmlns="http://www.w3.org/2000/svg">
-            <text x="{{ chart.pad_left }}" y="14" class="chart-title">Annual consumption ({{ charts.unit }})</text>
-            <line x1="{{ chart.pad_left }}" y1="{{ chart.axis_y }}" x2="{{ chart.pad_left + chart.inner_w }}" y2="{{ chart.axis_y }}" class="chart-axis"></line>
-            {% for bar in chart.bars %}
-            <rect x="{{ bar.x }}" y="{{ bar.y }}" width="{{ bar.w }}" height="{{ bar.h }}" fill="{{ bar.color }}">
-                <title>{{ bar.year }}: {{ bar.value }} {{ charts.unit }}</title>
-            </rect>
-            {% endfor %}
-        </svg>
+        {# ---- Chart 2: overall trend per year (BAR) ---- #}
+        <figure class="usage-chart-figure">
+            <svg viewBox="0 0 {{ chart.width }} {{ chart.height }}" class="usage-chart annual-chart" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="annual-title-{{ v.meter_id }}">
+                <title id="annual-title-{{ v.meter_id }}">{{ chart.title }}</title>
+                <text x="{{ chart.pad_left }}" y="20" class="chart-title">{{ chart.title }}</text>
+                {% if !chart.subtitle.is_empty() %}
+                <text x="{{ chart.pad_left }}" y="36" class="chart-subtitle">{{ chart.subtitle }}</text>
+                {% endif %}
+
+                {% for tick in chart.y_ticks %}
+                <line x1="{{ chart.pad_left }}" y1="{{ tick.y }}" x2="{{ chart.pad_left + chart.inner_w }}" y2="{{ tick.y }}" class="chart-grid"></line>
+                <text x="{{ chart.pad_left - 8 }}" y="{{ tick.y }}" text-anchor="end" dominant-baseline="middle" class="chart-axis-label">{{ tick.text }}</text>
+                {% endfor %}
+                <line x1="{{ chart.pad_left }}" y1="{{ chart.axis_y }}" x2="{{ chart.pad_left + chart.inner_w }}" y2="{{ chart.axis_y }}" class="chart-axis"></line>
+
+                {% for bar in chart.bars %}
+                <rect x="{{ bar.x }}" y="{{ bar.y }}" width="{{ bar.w }}" height="{{ bar.h }}" rx="2" fill="{{ bar.color }}" class="usage-bar">
+                    <title>{{ bar.year }}: {{ bar.value }} {{ charts.unit }}</title>
+                </rect>
+                <text x="{{ bar.label_x }}" y="{{ bar.label_y }}" text-anchor="middle" class="chart-axis-label">{{ bar.label }}</text>
+                {% endfor %}
+            </svg>
+        </figure>
         {% endif %}
     </div>
 </section>
